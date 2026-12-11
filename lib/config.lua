@@ -14,10 +14,11 @@ M.defaults = {
   midi_kick = "36,35",      -- MIDI notes per lane (pads / e-drum), learnable
   midi_snare = "38,40,37",
   midi_hat = "42,44,46",
-  tempo_mode = "detect",    -- "detect" or "project"
-  grid = "auto",            -- "auto" or a quantize.GRIDS name
-  strength = 1.0,
-  bars = 0,                 -- 0 = from the taps, else 1 / 2 / 4
+  tap_detect = true,        -- free taps: detect their tempo (false: place them at the beat's BPM)
+  grid = "auto",            -- tapped beats are quantized to this: "auto" or a quantize.GRIDS name
+  -- the drawn beat
+  beat = "",                -- JSON: beat.lua's encode, plus the lanes' mute / solo
+  click = false,            -- a click (hi-hat pedal) on every beat while the beat plays
   -- search
   use_hat = false,
   exclude_fills = true,
@@ -25,14 +26,17 @@ M.defaults = {
   -- preview / insert
   channel = 10,             -- MIDI channel (1-16) for preview and inserted notes
   sync_transport = false,   -- preview follows the transport when it is playing
+  own_tempo = true,         -- grooves play at their own tempo (false: at the beat's BPM)
+  whole_groove = false,     -- preview and insert the whole groove (false: the bars that matched)
   -- library: JSON array of { path, map }
   folders = "[]",
   -- drum maps: JSON { id -> { art -> {notes} } } edits made in Settings over the built-in maps
   map_overrides = "{}",
 }
 
-local NUMERIC = { strength = true, bars = true, tempo_range = true, channel = true }
-local BOOLEAN = { use_hat = true, exclude_fills = true, sync_transport = true }
+local NUMERIC = { tempo_range = true, channel = true }
+local BOOLEAN = { use_hat = true, exclude_fills = true, sync_transport = true, tap_detect = true, click = true,
+  own_tempo = true, whole_groove = true }
 
 function M.get(key)
   local v = reaper.GetExtState(SECTION, key)

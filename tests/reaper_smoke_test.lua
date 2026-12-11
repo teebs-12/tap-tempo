@@ -135,8 +135,22 @@ local ok, err = pcall(function()
   local _, tname = reaper.GetSetMediaItemTakeInfo_String(take, "P_NAME", "", false)
   check(tname == "Verse 01", "take named")
 
+  check(math.floor(reaper.GetMediaTrackInfo_Value(tr, "I_PERFFLAGS")) & 2 == 2,
+    "preview track plays live (no anticipative FX)")
+
   -- 5. start the preview; the heartbeat check runs after a second (deferred)
   Pv.play(mapped, len, 120, 10, false, "x")
+  -- the loop's notes change without a restart: written to the other buffer, then [12] switches to it
+  local buf = reaper.gmem_read(12)
+  local beat = P.new(1, 4, 4)
+  P.add(beat, "kick", 0); P.add(beat, "snare", 24); P.add(beat, "hat", 12)
+  local some = Ins.pattern_notes(beat, "smoke", { hat = true })
+  check(#some == 2, "drawn beat's notes, a muted lane left out: " .. #some)
+  Pv.update(some, 4)
+  local nb = reaper.gmem_read(12)
+  check(nb ~= buf and reaper.gmem_read(nb) == 2 and reaper.gmem_read(nb + 1) == 4, "loop updated in the other buffer")
+  Pv.update(mapped, len)
+  check(reaper.gmem_read(12) == buf and reaper.gmem_read(buf) == #mapped, "and back")
   return true
 end)
 if not ok then

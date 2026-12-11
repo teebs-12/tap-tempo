@@ -81,16 +81,17 @@ function M.remap(notes, src_id, dst_id)
   return remap.notes(notes, src, dst)
 end
 
--- Notes for a tapped pattern (pattern.lua) in a map: kick, snare (center), closed hi-hat.
-function M.pattern_notes(p, map_id)
+-- Notes for a drawn beat (pattern.lua) in a map: kick, snare (center), closed hi-hat. silent: { lane = true } for
+-- lanes to leave out.
+function M.pattern_notes(p, map_id, silent)
   local map = D.get(map_id or "gm") or D.get("gm")
   local pitch = {
     kick = D.target_note(map, "kick"), snare = D.target_note(map, "snare"), hat = D.target_note(map, "hh_closed"),
   }
   local out = {}
   for lane, list in pairs(p.lanes) do
-    for _, s in ipairs(list) do
-      if pitch[lane] then out[#out + 1] = { s / 24, pitch[lane], lane == "hat" and 80 or 100, 9, 0.125 } end
+    if pitch[lane] and not (silent and silent[lane]) then
+      for _, s in ipairs(list) do out[#out + 1] = { s / 24, pitch[lane], lane == "hat" and 80 or 100, 9, 0.125 } end
     end
   end
   table.sort(out, function(a, b) return a[1] < b[1] end)

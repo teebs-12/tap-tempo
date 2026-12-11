@@ -31,7 +31,7 @@ M.FALLBACK = {
   ride_bell = "ride", ride = "hh_closed",
 }
 
-M.BUILTIN = { "gm", "sd2", "ggd" }
+M.BUILTIN = { "gm", "gmx", "sd2", "ggd" }
 
 local cache = {}
 M.custom = {}    -- id -> map table (custom maps, set by the UI from saved settings)

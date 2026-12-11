@@ -4,12 +4,14 @@ desc:TapGroove Player
 // Plays the groove the TapGroove script is previewing into the drum plugin after it in the chain, sample-
 // accurately, also while the transport is stopped. All other MIDI passes through untouched.
 // Shared memory (gmem "TapGroove"), written by the script unless noted:
-//   [0] pattern sequence number (a change restarts the loop)   [1] 1 = play, 0 = stop
-//   [2] tempo (BPM)   [3] loop length (quarter notes)   [4] note count
+//   [0] pattern sequence number (a change restarts the loop)   [1] 1 = play, 0 = stop   [2] tempo (BPM)
 //   [5] playhead in quarter notes, -1 when stopped (written here)
-//   [6] audition sequence number   [7] audition pitch   [8] audition velocity
+//   [6] audition count (raised after writing the note)
 //   [9] heartbeat (incremented here every block)   [10] 1 = follow the transport while it plays
-//   [11] MIDI channel 1-16   [100 + 3*i] note i: position (QN), pitch, velocity
+//   [11] MIDI channel 1-16   [12] the note buffer to play (its first slot)
+//   [20 + 2*(k % 16)] audition k: pitch, velocity (a ring of 16)
+// A note buffer (the script writes a new one, then switches [12] to it, so the loop never reads a half-written one):
+//   [base] note count   [base + 1] loop length (quarter notes)   [base + 2 + 3*i] note i: position (QN), pitch, velocity
 
 slider1:0<0,1,1{Off,On}>Preview enabled
 
@@ -64,10 +66,17 @@ while (midirecv(mofs, m1, m2, m3)) (
   push(mofs, m1, m2, m3);
 );
 
-// pad audition
-gmem[6] != last_aud ? (
-  last_aud = gmem[6];
-  slider1 > 0.5 ? note_on(0, gmem[7], gmem[8]);
+// pad auditions: every one written since the last block (at most the ring's 16)
+aud = gmem[6];
+aud < last_aud ? (
+  last_aud = aud;   // the count went back (gmem reset): nothing to catch up on
+) : aud - last_aud > 16 ? (
+  last_aud = aud - 16;
+);
+while (last_aud < aud) (
+  last_aud += 1;
+  k = last_aud - floor(last_aud / 16) * 16;
+  slider1 > 0.5 ? note_on(0, gmem[20 + k * 2], gmem[21 + k * 2]);
 );
 
 seq = gmem[0];
@@ -77,18 +86,21 @@ seq != last_seq ? (
 );
 
 flush = 0;
-want = slider1 > 0.5 && gmem[1] == 1 && gmem[3] > 0 && gmem[2] > 0;
+buf = gmem[12] > 0 ? gmem[12] : 100;
+want = slider1 > 0.5 && gmem[1] == 1 && gmem[buf + 1] > 0 && gmem[2] > 0;
 want ? (
-  len = gmem[3];
-  n = min(gmem[4], 4000);
+  len = gmem[buf + 1];
+  n = min(gmem[buf], 4000);
+  pos >= len ? pos -= floor(pos / len) * len; // the loop got shorter
   (gmem[10] > 0.5) && (play_state & 1) ? pos = beat_position - floor(beat_position / len) * len;
   qps = gmem[2] / 60 / srate; // quarter notes per sample
   bend = pos + samplesblock * qps;
   i = 0;
   loop(n,
-    q = gmem[100 + i * 3];
-    q >= pos && q < bend ? note_on((q - pos) / qps, gmem[101 + i * 3], gmem[102 + i * 3]);
-    bend > len && q + len < bend ? note_on((q + len - pos) / qps, gmem[101 + i * 3], gmem[102 + i * 3]);
+    j = buf + 2 + i * 3;
+    q = gmem[j];
+    q >= pos && q < bend ? note_on((q - pos) / qps, gmem[j + 1], gmem[j + 2]);
+    bend > len && q + len < bend ? note_on((q + len - pos) / qps, gmem[j + 1], gmem[j + 2]);
     i += 1;
   );
   pos = bend;

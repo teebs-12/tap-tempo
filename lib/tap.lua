@@ -1,16 +1,15 @@
--- TapGroove: tap capture from the computer keyboard, MIDI pads / e-drums and the kit GUI.
+-- TapGroove: taps from the computer keyboard and MIDI pads / e-drums.
 -- A tap: { t = seconds (time_precise clock), lane = "kick"|"snare"|"hat", vel = 1..127, qn = project QN or nil,
---          src = "key"|"midi"|"mouse" }.
+--          src = "key"|"midi" }.
 -- qn is set when the transport was playing (taps placed straight onto the project's grid).
+-- New taps queue up in M.fresh; the UI takes them every frame (M.take).
 
 local C = require("config")
 
 local M = {}
 
-M.taps = {}
-M.changed = false   -- set when a tap is added or cleared; the UI clears it after re-analysing
+M.fresh = {}        -- taps the UI hasn't taken yet
 M.learn = nil       -- { kind = "key"|"midi", lane = ... } while waiting for a key or pad to learn
-M.last_hit = {}     -- lane -> time_precise of the last tap (pad flash in the kit)
 
 local ImGui
 local keys = {}     -- lane -> { ImGui key code, ... }
@@ -38,7 +37,7 @@ function M.reload()
   for _, lane in ipairs({ "kick", "snare", "hat" }) do
     keys[lane], key_names[lane] = {}, {}
     for _, name in ipairs(C.list("keys_" .. lane)) do
-      local code = ImGui["Key_" .. name]
+      local code = rawget(ImGui, "Key_" .. name) -- (a plain index raises an error for a name ImGui doesn't have)
       if code then
         keys[lane][#keys[lane] + 1] = code
         key_names[lane][#key_names[lane] + 1] = name
@@ -51,14 +50,14 @@ end
 function M.key_names(lane) return key_names[lane] or {} end
 
 local function add(lane, t, vel, qn, src)
-  M.taps[#M.taps + 1] = { t = t, lane = lane, vel = vel or 100, qn = qn, src = src }
-  M.last_hit[lane] = reaper.time_precise()
-  M.changed = true
+  M.fresh[#M.fresh + 1] = { t = t, lane = lane, vel = vel or 100, qn = qn, src = src }
 end
 
-function M.clear()
-  M.taps = {}
-  M.changed = true
+-- The taps since the last call, oldest first.
+function M.take()
+  local f = M.fresh
+  M.fresh = {}
+  return f
 end
 
 -- Project QN under the play cursor if the transport is playing (what you hear), else nil.
@@ -69,17 +68,11 @@ local function play_qn()
   return nil
 end
 
--- A tap from the kit GUI (mouse).
-function M.tap(lane)
-  add(lane, reaper.time_precise(), 100, play_qn(), "mouse")
-end
-
 -- Keyboard: call once per frame inside the window (keys reach ImGui only while it has focus).
--- Returns the lane tapped (for the kit flash) or nil.
 function M.poll_keys(ctx)
   if M.learn and M.learn.kind == "key" then
     for _, name in ipairs(LEARNABLE) do
-      local code = ImGui["Key_" .. name]
+      local code = rawget(ImGui, "Key_" .. name)
       if code and ImGui.IsKeyPressed(ctx, code, false) then
         local list = C.list("keys_" .. M.learn.lane)
         local have = false
@@ -88,12 +81,12 @@ function M.poll_keys(ctx)
         C.set_list("keys_" .. M.learn.lane, list)
         M.learn = nil
         M.reload()
-        return nil
+        return
       end
     end
-    return nil
+    return
   end
-  if ImGui.IsAnyItemActive(ctx) then return nil end -- typing in a text field
+  if ImGui.IsAnyItemActive(ctx) then return end -- typing in a text field, or drawing on the grid
   local now = reaper.time_precise()
   local qn = nil
   for lane, codes in pairs(keys) do

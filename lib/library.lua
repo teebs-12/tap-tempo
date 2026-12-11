@@ -32,6 +32,12 @@ local function rebuild_list()
   M.records = all
 end
 
+-- The drum map a library folder is read with.
+function M.map_of(folder)
+  local entry = by_folder[folder or ""]
+  return entry and entry.map or "gm"
+end
+
 function M.count(folder)
   local entry = by_folder[folder]
   if not entry then return 0 end
@@ -121,11 +127,15 @@ local function list_files(root, limit)
   return out
 end
 
--- Suggest a folder's map from the notes in up to 40 of its files.
-function M.guess_map(path)
+-- Suggest a folder's map from the notes in up to 40 of its files (or in `files`, a list of full paths).
+function M.guess_map(path, files)
   local hist = {}
-  for _, f in ipairs(list_files(path, 40)) do
-    local parsed = smf.parse(Pf.read_file(f[1]) or "")
+  if not files then
+    files = {}
+    for i, f in ipairs(list_files(path, 40)) do files[i] = f[1] end
+  end
+  for _, f in ipairs(files) do
+    local parsed = smf.parse(Pf.read_file(f) or "")
     if parsed then
       for _, n in ipairs(parsed.notes) do hist[n[2]] = (hist[n[2]] or 0) + 1 end
     end

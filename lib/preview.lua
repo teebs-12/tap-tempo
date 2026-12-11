@@ -9,8 +9,15 @@ local JS_ADD = { "JS:TapGroove/TapGroove Player.jsfx", "JS:TapGroove/TapGroove P
 M.track = nil      -- track the preview plays on
 M.playing = false
 M.notes = {}       -- what is looping: { {qn, pitch, vel, ...} }
-M.len = 0
-M.key = nil        -- what is playing (the UI compares it to highlight the row)
+M.len = 0          -- its length (QN)
+M.bpm = 120        -- its tempo
+M.key = nil        -- what is playing (the UI compares it to highlight what is playing)
+
+-- Two note buffers: new notes go into the one not playing, then one write switches over, so a running loop can
+-- change without a gap or a restart.
+local BUF = { 100, 12300 }
+local MAX_NOTES = 4000
+local active = 1
 
 local seq = 0
 local aud = 0
@@ -20,6 +27,7 @@ function M.init()
   reaper.gmem_attach("TapGroove")
   seq = math.floor(reaper.gmem_read(0)) + 1
   aud = math.floor(reaper.gmem_read(6))
+  active = reaper.gmem_read(12) == BUF[2] and 2 or 1
   reaper.gmem_write(1, 0)
 end
 
@@ -42,15 +50,40 @@ function M.attach(track)
   return fx
 end
 
+-- Anticipative FX processing renders a track up to ~200 ms ahead, and a tap would only sound after that. The preview
+-- track gets the "Prevent anticipative FX" performance flag (I_PERFFLAGS & 2) while TapGroove uses it, so taps play
+-- straight away; the track's own setting comes back when TapGroove moves on or closes.
+local saved_perf = {} -- track -> its I_PERFFLAGS before TapGroove changed them
+
+local function realtime(track, on)
+  if on then
+    if saved_perf[track] ~= nil then return end
+    local f = math.floor(reaper.GetMediaTrackInfo_Value(track, "I_PERFFLAGS"))
+    saved_perf[track] = f
+    if f & 2 == 0 then reaper.SetMediaTrackInfo_Value(track, "I_PERFFLAGS", f | 2) end
+  else
+    local f = saved_perf[track]
+    if f == nil then return end
+    saved_perf[track] = nil
+    if reaper.ValidatePtr(track, "MediaTrack*") then reaper.SetMediaTrackInfo_Value(track, "I_PERFFLAGS", f) end
+  end
+end
+
 -- Use `track` for preview (enables its player, disables the previous track's).
 function M.set_track(track)
-  if M.track and M.track ~= track and reaper.ValidatePtr(M.track, "MediaTrack*") then
-    local old = M.find(M.track)
-    if old >= 0 then reaper.TrackFX_SetParam(M.track, old, 0, 0) end
+  if M.track and M.track ~= track then
+    if reaper.ValidatePtr(M.track, "MediaTrack*") then
+      local old = M.find(M.track)
+      if old >= 0 then reaper.TrackFX_SetParam(M.track, old, 0, 0) end
+    end
+    realtime(M.track, false)
   end
   M.track = track
   local fx = M.find(track)
-  if fx >= 0 then reaper.TrackFX_SetParam(track, fx, 0, 1) end
+  if fx >= 0 then
+    reaper.TrackFX_SetParam(track, fx, 0, 1)
+    realtime(track, true)
+  end
   return fx
 end
 
@@ -69,25 +102,41 @@ function M.alive()
   return now - heartbeat_t < 0.5
 end
 
---[[ Loop notes. notes: { {qn, pitch, vel} } (target map), len_qn: loop length, bpm: tempo, key: any id. ]]
-function M.play(notes, len_qn, bpm, chan, sync, key)
-  local n = math.min(#notes, 4000)
-  reaper.gmem_write(1, 0)
+local function write_notes(notes, len_qn)
+  local n = math.min(#notes, MAX_NOTES)
+  local nb = 3 - active
+  local base = BUF[nb]
   for i = 1, n do
-    local b = 100 + (i - 1) * 3
+    local b = base + 2 + (i - 1) * 3
     reaper.gmem_write(b, notes[i][1])
     reaper.gmem_write(b + 1, notes[i][2])
     reaper.gmem_write(b + 2, notes[i][3])
   end
-  reaper.gmem_write(4, n)
-  reaper.gmem_write(3, len_qn)
+  reaper.gmem_write(base, n)
+  reaper.gmem_write(base + 1, len_qn)
+  reaper.gmem_write(12, base) -- the switch
+  active = nb
+end
+
+--[[ Loop notes from the start. notes: { {qn, pitch, vel} } (target map), len_qn: loop length, bpm: tempo,
+  key: any id. ]]
+function M.play(notes, len_qn, bpm, chan, sync, key)
+  reaper.gmem_write(1, 0)
+  write_notes(notes, len_qn)
   reaper.gmem_write(2, bpm)
   reaper.gmem_write(10, sync and 1 or 0)
   reaper.gmem_write(11, chan or 10)
   seq = seq + 1
   reaper.gmem_write(0, seq)
   reaper.gmem_write(1, 1)
-  M.playing, M.notes, M.len, M.key = true, notes, len_qn, key
+  M.playing, M.notes, M.len, M.bpm, M.key = true, notes, len_qn, bpm, key
+end
+
+-- Change the notes of what is looping, keeping its place in the loop.
+function M.update(notes, len_qn)
+  if not M.playing then return end
+  write_notes(notes, len_qn)
+  M.notes, M.len = notes, len_qn
 end
 
 function M.stop()
@@ -98,13 +147,17 @@ end
 -- Change the tempo of what is looping (e.g. after x2 / /2).
 function M.set_bpm(bpm)
   reaper.gmem_write(2, bpm)
+  M.bpm = bpm
 end
 
+-- Play one note now. Notes go into a ring of AUD_RING slots, so several in one audio block all sound.
+local AUD_RING, AUD_BASE = 16, 20
 function M.audition(pitch, vel, chan)
   reaper.gmem_write(11, chan or 10)
-  reaper.gmem_write(7, pitch)
-  reaper.gmem_write(8, vel or 100)
   aud = aud + 1
+  local b = AUD_BASE + (aud % AUD_RING) * 2
+  reaper.gmem_write(b, pitch)
+  reaper.gmem_write(b + 1, vel or 100)
   reaper.gmem_write(6, aud)
 end
 
@@ -122,6 +175,7 @@ function M.shutdown()
     local fx = M.find(M.track)
     if fx >= 0 then reaper.TrackFX_SetParam(M.track, fx, 0, 0) end
   end
+  for track in pairs(saved_perf) do realtime(track, false) end
 end
 
 return M
