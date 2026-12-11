@@ -1,0 +1,122 @@
+desc:TapGroove Player
+//tags: MIDI generator preview drums
+//author: TapGroove
+// Plays the groove the TapGroove script is previewing into the drum plugin after it in the chain, sample-
+// accurately, also while the transport is stopped. All other MIDI passes through untouched.
+// Shared memory (gmem "TapGroove"), written by the script unless noted:
+//   [0] pattern sequence number (a change restarts the loop)   [1] 1 = play, 0 = stop
+//   [2] tempo (BPM)   [3] loop length (quarter notes)   [4] note count
+//   [5] playhead in quarter notes, -1 when stopped (written here)
+//   [6] audition sequence number   [7] audition pitch   [8] audition velocity
+//   [9] heartbeat (incremented here every block)   [10] 1 = follow the transport while it plays
+//   [11] MIDI channel 1-16   [100 + 3*i] note i: position (QN), pitch, velocity
+
+slider1:0<0,1,1{Off,On}>Preview enabled
+
+options:gmem=TapGroove
+
+@init
+ext_noinit = 1.0;
+OFF_AT = 0;    // [pitch] absolute sample time of the pending note-off, 0 = none
+OFF_CH = 128;  // [pitch] its channel
+EVB = 256;     // event buffer for one block: [4*i] offset, msg1, msg2, msg3 (kept sorted by offset)
+EVMAX = 500;
+OFF_LEN = 0.06; // note length in seconds
+t_abs = 1;
+pos = 0;
+playing = 0;
+last_seq = -1;
+last_aud = gmem[6];
+
+function push(o, a, b, c) local(j) (
+  o = max(0, min(samplesblock - 1, floor(o)));
+  evn < EVMAX ? (
+    j = evn;
+    while (j > 0 && EVB[(j - 1) * 4] > o) (
+      EVB[j * 4] = EVB[(j - 1) * 4];
+      EVB[j * 4 + 1] = EVB[(j - 1) * 4 + 1];
+      EVB[j * 4 + 2] = EVB[(j - 1) * 4 + 2];
+      EVB[j * 4 + 3] = EVB[(j - 1) * 4 + 3];
+      j -= 1;
+    );
+    EVB[j * 4] = o;
+    EVB[j * 4 + 1] = a;
+    EVB[j * 4 + 2] = b;
+    EVB[j * 4 + 3] = c;
+    evn += 1;
+  );
+);
+
+function note_on(o, p, v) (
+  p = max(0, min(127, floor(p)));
+  push(o, 0x90 | ch, p, max(1, min(127, floor(v))));
+  OFF_AT[p] = t_abs + floor(o) + floor(srate * OFF_LEN);
+  OFF_CH[p] = ch;
+);
+
+@block
+gmem[9] = gmem[9] + 1;
+evn = 0;
+ch = max(0, min(15, (gmem[11] > 0 ? gmem[11] : 10) - 1));
+
+// pass incoming MIDI through
+while (midirecv(mofs, m1, m2, m3)) (
+  push(mofs, m1, m2, m3);
+);
+
+// pad audition
+gmem[6] != last_aud ? (
+  last_aud = gmem[6];
+  slider1 > 0.5 ? note_on(0, gmem[7], gmem[8]);
+);
+
+seq = gmem[0];
+seq != last_seq ? (
+  last_seq = seq;
+  pos = 0;
+);
+
+flush = 0;
+want = slider1 > 0.5 && gmem[1] == 1 && gmem[3] > 0 && gmem[2] > 0;
+want ? (
+  len = gmem[3];
+  n = min(gmem[4], 4000);
+  (gmem[10] > 0.5) && (play_state & 1) ? pos = beat_position - floor(beat_position / len) * len;
+  qps = gmem[2] / 60 / srate; // quarter notes per sample
+  bend = pos + samplesblock * qps;
+  i = 0;
+  loop(n,
+    q = gmem[100 + i * 3];
+    q >= pos && q < bend ? note_on((q - pos) / qps, gmem[101 + i * 3], gmem[102 + i * 3]);
+    bend > len && q + len < bend ? note_on((q + len - pos) / qps, gmem[101 + i * 3], gmem[102 + i * 3]);
+    i += 1;
+  );
+  pos = bend;
+  pos >= len ? pos -= len;
+  gmem[5] = pos;
+  playing = 1;
+) : (
+  playing ? (
+    gmem[5] = -1;
+    flush = 1; // stopped: end every sounding note now
+    playing = 0;
+    pos = 0;
+  );
+);
+
+// note-offs due in this block (all of them at once when playback just stopped)
+p = 0;
+loop(128,
+  OFF_AT[p] > 0 && (OFF_AT[p] - t_abs < samplesblock || flush) ? (
+    push(flush ? 0 : OFF_AT[p] - t_abs, 0x80 | OFF_CH[p], p, 0);
+    OFF_AT[p] = 0;
+  );
+  p += 1;
+);
+
+i = 0;
+loop(evn,
+  midisend(EVB[i * 4], EVB[i * 4 + 1], EVB[i * 4 + 2], EVB[i * 4 + 3]);
+  i += 1;
+);
+t_abs += samplesblock;
