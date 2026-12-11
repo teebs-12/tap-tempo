@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<index version="1" name="teebs-12" commit="0caf675656ee73be4cf15b8960744265af292c13">
+  <category name="TapGroove">
+    <reapack name="TapGroove.lua" type="script" desc="TapGroove: draw or tap a kick/snare/hi-hat beat, find matching drum grooves in your MIDI libraries">
+      <metadata>
+        <description>{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}}\f0\fs20
+Draw a beat on a step grid (kick, snare, hi-hat), or tap it on the computer keyboard or MIDI pads / e-drums and it lands on the grid. TapGroove ranks the grooves in your folders by how close they are to it, near its tempo. Hear the beat and the grooves through your own drum plugin (the "TapGroove Player" JSFX is put first in the drum track's chain), then drag one onto a track: its notes are remapped to that track's drum plugin (General MIDI, Superior Drummer 2, GetGood Drums or a map of your own). Requires REAPER 6.0+ and ReaImGui 0.10+ (ReaPack: ReaTeam Extensions).
+}</description>
+        <link rel="website">https://github.com/teebs-12/tap-tempo</link>
+      </metadata>
+      <version name="0.2.0" author="teebs-12" time="2026-12-11T13:30:08Z">
+        <source file="TapGroove.lua" hash="122050f84ff7356ac7423a716f426970764ffd5a049bef5a710047ac4a5fe91eb9cc" main="main">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/TapGroove.lua</source>
+        <source file="lib/beat.lua" hash="122001be6316ce8e9322776f7178b5acaf31e3a97ba3aa5c7290f46e45cb1ae44196">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/beat.lua</source>
+        <source file="lib/browser.lua" hash="12203a6dc2cd2dacc1a010ce0e15cf16870ea5a31d10fc493fda6c5bd2384e43acdf">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/browser.lua</source>
+        <source file="lib/config.lua" hash="1220d374d6f31ce360b48375bd4c20d83f92919c852dd41e09f899c0d3c60e37199b">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/config.lua</source>
+        <source file="lib/convert.lua" hash="1220c5656dabc32ae59d92145c0b32482bb114fad1fbd22703279ed8f4da1b6408d5">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/convert.lua</source>
+        <source file="lib/drummaps.lua" hash="12207be4d71d72ed363462cc33efae7ada395f237bc505d3ead3a508ef66f2b31146">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/drummaps.lua</source>
+        <source file="lib/filter.lua" hash="1220a5d86262b6286b7ffce58b69f568eb43fb2b24b522e57e3aa117a28d57a89811">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/filter.lua</source>
+        <source file="lib/index.lua" hash="1220a3939a0febc47cad3c4a67a1ffd81102cebdb7c1972bb9c764d3cb6f1ad9b9cc">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/index.lua</source>
+        <source file="lib/insert.lua" hash="1220f977f018894af47eaae1d09910cf7fc4fbf6868ef3956b813ea808bebc80ae54">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/insert.lua</source>
+        <source file="lib/json.lua" hash="12200eaccda57fabc0330736de25f45cf589821a42b5e0fe02e4e3125f7dc0bf2b7e">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/json.lua</source>
+        <source file="lib/library.lua" hash="1220cda8ede4450e85195a738d069065ab5d3ef799931611d4e263916f080491d185">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/library.lua</source>
+        <source file="lib/match.lua" hash="12201dcccb6e53e474b083d6ecfc77fcf6c7a21b1c17b9d5331be4ce11cfee26287b">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/match.lua</source>
+        <source file="lib/pattern.lua" hash="1220e9a3d423328bc633b7f8f02d85c02842e074bfd956e4ec028cf3ce00ee233e0e">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/pattern.lua</source>
+        <source file="lib/platform.lua" hash="1220e777860fa20c43c64a62089d31b38376fed4d246c94ecb29007f88e25c40917d">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/platform.lua</source>
+        <source file="lib/preview.lua" hash="122065652e6257b63d93e231cf4ccf1a00b0a649ad4bb90015b2629121990d997c6e">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/preview.lua</source>
+        <source file="lib/quantize.lua" hash="1220bfaec8fdf620293652f5bc3968e4a7d60b211cabbf19230790a6619ef78d22b1">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/quantize.lua</source>
+        <source file="lib/remap.lua" hash="12200bebaa73a5d62d1bb0da5b17eaa6238b3aa4956775369ae29e5275fc993e1ad1">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/remap.lua</source>
+        <source file="lib/smf.lua" hash="1220b15fb588ac524eac5d466128de3a9bcf8c907159ac4f2d1ec1b0176af501cd84">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/smf.lua</source>
+        <source file="lib/tap.lua" hash="1220717867daba9c18d06f65008ea8549a79486cc050c1a3a78765f0b102235f2dde">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/tap.lua</source>
+        <source file="lib/tempo.lua" hash="122086fd5054f28f1cf9523801c91da9a82d586aff8db25072bc2027aa6c61ed6d5b">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/tempo.lua</source>
+        <source file="lib/theme.lua" hash="1220a357cbb71bd1665de1813398c06e565dbd8037abb596b80525022f1464adf7d6">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/theme.lua</source>
+        <source file="lib/timing.lua" hash="12203b2fa5833d3145574c0c96ba4961b118b6c73049b7e57faf27a312e70f149655">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/timing.lua</source>
+        <source file="lib/ui.lua" hash="12204ced5fd0cbb1096578f80710f47e9a49e4793c8495dc44237475ac537b31cac2">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/ui.lua</source>
+        <source file="lib/json.LICENSE" hash="1220e91de14a15c126e70df8d30132529199211b47c5c899f82285a2ee943748f6f2">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/lib/json.LICENSE</source>
+        <source file="maps/ggd.lua" hash="1220dce2bb00c959650a4b0b2ee07c5e666255b15fb837bd7c57d8e9d9564c32b0ab">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/maps/ggd.lua</source>
+        <source file="maps/gm.lua" hash="122005a84105ff46b2fb7ed670e86c8731f60319cb495fda5f0affa6da875055d296">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/maps/gm.lua</source>
+        <source file="maps/gmx.lua" hash="1220922965cea3512b1eb5b110727d10db01c934313d200993b09706997292c489ab">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/maps/gmx.lua</source>
+        <source file="maps/sd2.lua" hash="1220ec284745e29bd657f91898a2e0acf2e351778b04f8d85493dc7032411981b431">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/maps/sd2.lua</source>
+        <source file="TapGroove Player.jsfx" hash="1220aecf2bfcf885e0f0e994ecdfb425da88c3baf28e24d09acc8ccd1ab63ba223f7" type="effect">https://github.com/teebs-12/tap-tempo/raw/0caf675656ee73be4cf15b8960744265af292c13/Effects/TapGroove/TapGroove%20Player.jsfx</source>
+        <changelog>First ReaPack release: grid-first Finder (draw or tap kick, snare and hi-hat), folder path finder, General MIDI + Toontrack extras drum map.</changelog>
+      </version>
+    </reapack>
+  </category>
+  <metadata>
+    <link rel="website">https://github.com/teebs-12/tap-tempo</link>
+  </metadata>
+</index>
