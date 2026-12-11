@@ -4,7 +4,22 @@
 local M = {}
 
 local JS_QUERY = "TapGroove Player"
+
+-- The JSFX lives in the Effects folder that mirrors the script's Scripts folder: Effects/TapGroove/ for a copied
+-- install (Scripts/TapGroove/), Effects/teebs-12/TapGroove/ for a ReaPack install (Scripts/teebs-12/TapGroove/).
+local function own_effects_dir()
+  local src = debug.getinfo(1, "S").source:gsub("^@", ""):gsub("\\", "/")
+  local scripts = (reaper.GetResourcePath():gsub("\\", "/")) .. "/Scripts/"
+  if src:sub(1, #scripts):lower() ~= scripts:lower() then return nil end
+  return src:sub(#scripts + 1):match("^(.*)/lib/[^/]+$")
+end
+
 local JS_ADD = { "JS:TapGroove/TapGroove Player.jsfx", "JS:TapGroove/TapGroove Player", "JS:TapGroove Player" }
+do
+  local dir = own_effects_dir()
+  if dir and dir ~= "TapGroove" then table.insert(JS_ADD, 1, "JS:" .. dir .. "/TapGroove Player.jsfx") end
+end
+M._js_add = JS_ADD -- for tests
 
 M.track = nil      -- track the preview plays on
 M.playing = false

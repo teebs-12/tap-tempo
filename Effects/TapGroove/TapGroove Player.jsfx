@@ -1,6 +1,6 @@
 desc:TapGroove Player
 //tags: MIDI generator preview drums
-//author: TapGroove
+//author: teebs-12
 // Plays the groove the TapGroove script is previewing into the drum plugin after it in the chain, sample-
 // accurately, also while the transport is stopped. All other MIDI passes through untouched.
 // Shared memory (gmem "TapGroove"), written by the script unless noted:

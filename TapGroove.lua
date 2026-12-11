@@ -1,6 +1,10 @@
 -- @description TapGroove: draw or tap a kick/snare/hi-hat beat, find matching drum grooves in your MIDI libraries
 -- @version 0.2.0
--- @author TapGroove
+-- @author teebs-12
+-- @link https://github.com/teebs-12/tap-tempo
+-- @changelog
+--   First ReaPack release: grid-first Finder (draw or tap kick, snare and hi-hat), folder path finder, General MIDI +
+--   Toontrack extras drum map.
 -- @about
 --   Draw a beat on a step grid (kick, snare, hi-hat), or tap it on the computer keyboard or MIDI pads / e-drums
 --   and it lands on the grid. TapGroove ranks the grooves in your folders by how close they are to it, near its

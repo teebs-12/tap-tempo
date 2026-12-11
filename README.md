@@ -47,10 +47,21 @@ FX processing is turned off, so taps sound straight away. The setting comes back
 
 ## Install
 
+With [ReaPack](https://reapack.com) (updates arrive with Extensions > ReaPack > Synchronize packages):
+
+1. Extensions > ReaPack > Import repositories..., paste
+   `https://github.com/teebs-12/tap-tempo/raw/master/index.xml` and click OK.
+2. Extensions > ReaPack > Browse packages: install **ReaImGui** (if you don't have it yet) and **TapGroove**, then
+   click Apply. Restart REAPER if ReaImGui was new.
+3. Run "Script: TapGroove.lua" from the Actions list. The TapGroove Player JSFX was installed with it.
+
+By hand:
+
 1. Install **ReaImGui** (Extensions > ReaPack > Browse packages > "ReaImGui").
 2. Copy this folder to REAPER's `Scripts/TapGroove/`, and `Effects/TapGroove/TapGroove Player.jsfx` to REAPER's
-   `Effects/TapGroove/`. On the Mac that runs REAPER, `tools/install_local.sh` does both. `tools/deploy_mac.sh` does
-   it over ssh.
+   `Effects/TapGroove/`. On Windows these are in `%APPDATA%\REAPER\`, on macOS in
+   `~/Library/Application Support/REAPER/`. On the Mac that runs REAPER, `tools/install_local.sh` does both.
+   `tools/deploy_mac.sh` does it over ssh.
 3. Actions > New action > Load ReaScript... > `TapGroove.lua`.
 
 Drum maps:
@@ -87,6 +98,8 @@ is a GetGood Drums product. TapGroove is not affiliated with or endorsed by any 
 - `tests/reaper_smoke_test.lua`: inside REAPER, in a new, empty, unsaved project tab, with `TAPGROOVE_SMOKE_DIR`
   set. It covers the library scan, search, the preview JSFX (offline render), and insert with remapping. If REAPER
   prompts to save new projects (Preferences > Project), the new tab gets a name and the test refuses to run.
+- Release through ReaPack: raise `@version` (and `@changelog`) in the header of `TapGroove.lua`, commit and push,
+  then run `python3 -I tools/make_index.py` and commit and push `index.xml`.
 - `python3 -I tools/check_api.py` checks every `reaper.*` and `ImGui.*` name against the local API docs
   (`reference/` or `$TAPGROOVE_REF`).
 
